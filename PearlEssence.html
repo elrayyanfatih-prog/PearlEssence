@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PowenInMe — Prototype v2</title>
+  <meta name="description" content="PowenInMe — Tes kepribadian lokal, actionable, shareable." />
+
+  <!-- AOS (animations) + Chart.js + Firebase (placeholders) -->
+  <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+  <style>
+    :root{--bg:#0a0f1a;--card:#0d1526;--accent:#8b5cf6;--accent-2:#06b6d4;--muted:#9aa4b2;--glass:rgba(255,255,255,0.06);--light-bg:#f7fafc;--light-text:#0b1220;--grad1:#0f172a;--grad2:#111827;--grad3:#1e3a8a;--grad4:#0f766e;}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071025 0%, #081222 60%);color:#e6eef8}
+    .light-mode html,body{background:var(--light-bg);color:var(--light-text)}
+    .container{max-width:1100px;margin:30px auto;padding:20px}
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#071025}
+    h1{margin:0;font-size:20px}
+    nav{display:flex;gap:12px}
+    .btn{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;color:white;cursor:pointer}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;color:var(--muted)}
+
+    .hero{display:grid;grid-template-columns:1fr 420px;gap:28px;margin-top:28px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:20px;box-shadow:0 6px 24px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+
+    .lead{font-size:26px;margin:6px 0 12px}
+    p.lead-desc{color:var(--muted);margin:0 0 18px}
+    .feature-list{display:flex;gap:10px;flex-wrap:wrap}
+    .feature{background:var(--glass);padding:10px;border-radius:10px;color:var(--muted);font-size:13px}
+
+    .quiz{display:flex;flex-direction:column;gap:14px}
+    .question{padding:14px;background:rgba(255,255,255,0.02);border-radius:10px}
+    .answers{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .ans{padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+    .ans.selected{background:var(--accent);color:#071025;border-color:transparent}
+
+    .bar{height:8px;background:rgba(255,255,255,0.04);border-radius:8px;overflow:hidden}
+    .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0%}
+
+    .result-card{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+    .type-badge{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#071025;padding:6px 10px;border-radius:999px;font-weight:700}
+    .small{color:var(--muted);font-size:13px}
+
+    /* layout for about/pricing/dashboard (enhanced) */
+    .section{margin-top:28px}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+
+    /* About cards - neon glassmorphism */
+    #about .pricing-card{
+      padding:20px;
+      border-radius:16px;
+      background:linear-gradient(145deg, rgba(124,58,237,0.08), rgba(6,182,212,0.08));
+      border:1px solid rgba(255,255,255,0.06);
+      backdrop-filter:blur(6px);
+      transition:0.25s ease;
+    }
+    #about .pricing-card:hover{
+      transform:translateY(-4px);
+      box-shadow:0 8px 26px rgba(6,182,212,0.25);
+    }
+
+    /* Pricing cards - gradient border + glow */
+    #pricing .pricing-card{
+      padding:26px;
+      border-radius:18px;
+      background:var(--card);
+      border:2px solid rgba(255,255,255,0.05);
+      position:relative;
+      overflow:hidden;
+      transition:0.25s ease;
+    }
+    #pricing .pricing-card::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(135deg, var(--accent), var(--accent-2));
+      opacity:0.12;
+      z-index:0;
+    }
+    #pricing .pricing-card:hover{
+      transform:translateY(-6px) scale(1.02);
+      box-shadow:0 12px 38px rgba(124,58,237,0.35);
+    }
+    #pricing h4{margin:0;font-size:22px;color:white;z-index:2;position:relative}
+    #pricing .muted{z-index:2;position:relative}
+    #pricing button{z-index:2;position:relative}
+
+    /* Dashboard redesign */
+    .dashboard{
+      display:none;
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+      border-radius:18px;
+      padding:24px;
+      border:1px solid rgba(255,255,255,0.04);
+      box-shadow:0 12px 32px rgba(0,0,0,0.35);
+    }
+
+    .dashboard .card{
+      background:linear-gradient(145deg, rgba(124,58,237,0.06), rgba(6,182,212,0.05));
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,0.05);
+    }
+
+    .chart-wrap{height:320px} /* bigger chart */
+
+    /* keep marker */
+    /* dashboard */ */
+    .dashboard{display:none}
+    .chart-wrap{height:280px}
+
+    /* responsive */
+    @media (max-width:880px){.hero{grid-template-columns:1fr;}.brand h1{font-size:16px}.grid-3{grid-template-columns:1fr}}
+
+    /* small helpers */
+    .muted{color:var(--muted)}
+    .center{text-align:center}
+    .link{color:inherit;text-decoration:underline;cursor:pointer}
+
+    /* print */
+    @media print{.no-print{display:none} body{background:white;color:black} .card{background:white;border:none;box-shadow:none;color:black}}
+  .pricing-card strong{color:var(--accent)!important;}
+.pricing-card .muted{color:var(--accent-2)!important;}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header class="no-print" data-aos="fade-down">
+      <div class="brand">
+        <div class="logo">PiM</div>
+        <div>
+          <h1>PowenInMe</h1>
+          <div class="small">Kenali kekuatanmu • Actionable • Lokal</div>
+        </div>
+      </div>
+      <nav>
+        <button class="ghost" onclick="goTo('about')">About</button>
+        <button class="ghost" onclick="goTo('pricing')">Pricing</button>
+        <button class="ghost" id="dashboardBtn" onclick="openDashboard()">Dashboard</button>
+        <button class="ghost" id="authBtn" onclick="toggleAuth()">Login</button>
+        <button class="btn" id="startBtn" onclick="startQuiz()">Mulai Tes</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" data-aos="fade-up">
+        <section class="card">
+          <div>
+            <div class="lead">Temukan kekuatan terbesarmu — cepat, praktis, dan bisa dibagikan.</div>
+            <p class="lead-desc">PowenInMe menggabungkan dimensi motivasi, orientasi sosial, dan gaya pemrosesan untuk memberi rekomendasi karier & kebiasaan harian yang bisa langsung dipraktekkan.</p>
+
+            <div class="feature-list">
+              <div class="feature">Tes adaptif (demo)</div>
+              <div class="feature">Laporan actionable</div>
+              <div class="feature">Shareable card</div>
+              <div class="feature">Privasi-first</div>
+            </div>
+          </div>
+
+          <hr style="margin:18px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+
+          <div class="small">Demo tes. Pilih jawaban yang paling sesuai. Hasil akan muncul setelah selesai.</div>
+          <div id="quizArea" class="quiz" style="margin-top:12px"></div>
+
+          <div style="display:flex;align-items:center;gap:10px;margin-top:12px">
+            <div class="bar" style="flex:1"><i id="progressBar"></i></div>
+            <button class="btn no-print" id="nextBtn" onclick="nextQuestion()">Berikutnya</button>
+          </div>
+        </section>
+
+        <aside class="card" style="height:fit-content;position:sticky;top:30px" data-aos="fade-left">
+          <div id="resultPanel">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+              <div>
+                <div class="type-badge" id="resultType">Tipe: —</div>
+                <div class="small" style="margin-top:6px">Skor: <span id="resultScore">—</span></div>
+              </div>
+              <div>
+                <button class="ghost" onclick="toggleTheme()">Toggle Theme</button>
+              </div>
+            </div>
+
+            <div id="resultBody" style="margin-top:12px">
+              <div class="small">Hasil lengkap akan muncul di sini setelah tes selesai.</div>
+            </div>
+
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button class="btn no-print" onclick="downloadCard()">Download Card (PNG)</button>
+              <button class="ghost no-print" onclick="printReport()">Download PDF / Print</button>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- About -->
+      <section id="about" class="section card" data-aos="fade-up">
+        <h3>About PowenInMe</h3>
+        <p class="muted">PowenInMe adalah platform tes kepribadian lokal yang menghasilkan rekomendasi praktis (micro-actions) dan kecocokan karier. Fokus pada audiens 18–30 dengan bahasa yang mudah dipahami dan shareable reports.</p>
+        <div class="grid-3" style="margin-top:12px">
+          <div class="pricing-card"><strong>Visi</strong><div class="muted">Memberdayakan generasi muda untuk mengenali dan menggunakan kekuatannya.</div></div>
+          <div class="pricing-card"><strong>Metodologi</strong><div class="muted">Gabungan dimensi trait & situational judgement, divalidasi pilot.</div></div>
+          <div class="pricing-card"><strong>Etika</strong><div class="muted">Non-klinis, privasi-first, transparansi item.</div></div>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section id="pricing" class="section" data-aos="fade-up">
+        <h3>Pricing (contoh)</h3>
+        <div class="grid-3" style="margin-top:12px">
+          <div class="pricing-card center"><h4>Free</h4><div class="muted">Ringkasan tipe, 1 shareable card</div><div style="margin-top:12px"><button class="btn">Pilih</button></div></div>
+          <div class="pricing-card center"><h4>Pro</h4><div class="muted">Report lengkap + PDF + 3 rekomendasi career</div><div style="margin-top:12px"><button class="btn">Pilih</button></div></div>
+          <div class="pricing-card center"><h4>Enterprise</h4><div class="muted">Lisensi B2B + dashboard HR</div><div style="margin-top:12px"><button class="btn">Hubungi</button></div></div>
+        </div>
+      </section>
+
+ <!-- Dashboard (mock) -->
+<section id="dashboard" class="section card dashboard" data-aos="fade-up">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    
+    <!-- Ubah warna judul -->
+    <h3 style="color:#00E5FF;">Dashboard</h3>
+    
+    <!-- Ubah warna subtitle -->
+    <div class="muted" style="color:#6FD6FF;">
+      Statistik pengguna & contoh radar
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+    <div style="flex:1;min-width:300px">
+      <div style="background:rgba(255,255,255,0.02);padding:12px;border-radius:10px">
+        
+        <!-- Ubah warna label -->
+        <div class="muted" style="color:#6FD6FF;">Total pengguna</div>
+
+        <!-- Ubah warna angka -->
+        <div style="font-size:28px;font-weight:700;color:#00E5FF;" id="totalUsers">0</div>
+
+      </div>
+    </div>
+
+    <div style="flex:2;min-width:300px">
+      <div class="chart-wrap card" style="padding:12px">
+        <canvas id="radarChart"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+    </main>
+
+    <footer style="text-align:center;margin-top:28px;color:var(--muted)" class="no-print">© PowenInMe • Prototype demo</footer>
+  </div>
+
+  <script>
+    AOS.init();
+
+    // --- Theme toggle ---
+    function toggleTheme(){
+      document.documentElement.classList.toggle('light-mode');
+    }
+
+    function goTo(id){ document.getElementById(id).scrollIntoView({behavior:'smooth'}); }
+
+    // --- Question bank (expanded 20 items) ---
+    const QUESTIONS = [
+      {q:"Saya nyaman mengambil keputusan cepat saat situasi darurat.", a:{drive:1,people:0,process:1,creativity:0,resilience:1}},
+      {q:"Saya lebih suka bekerja yang melibatkan interaksi sosial intens.", a:{drive:0,people:2,process:-1,creativity:0,resilience:0}},
+      {q:"Saya sering memikirkan kemungkinan jangka panjang sebelum bertindak.", a:{drive:-1,people:0,process:2,creativity:1,resilience:0}},
+      {q:"Saya termotivasi oleh target dan pencapaian yang jelas.", a:{drive:2,people:0,process:-1,creativity:0,resilience:1}},
+      {q:"Saya lebih suka tugas dengan instruksi terperinci daripada kebebasan penuh.", a:{drive:-1,people:0,process:-2,creativity:-1,resilience:0}},
+      {q:"Saya menikmati memimpin orang untuk mencapai tujuan bersama.", a:{drive:1,people:2,process:0,creativity:0,resilience:1}},
+      {q:"Saya sering mencari ide-ide baru dan konsep abstrak.", a:{drive:0,people:0,process:2,creativity:2,resilience:0}},
+      {q:"Saya merasa energik setelah berbicara dan berjejaring dengan banyak orang.", a:{drive:0,people:2,process:0,creativity:0,resilience:0}},
+      {q:"Saya cenderung mengandalkan insting saat membuat keputusan cepat.", a:{drive:1,people:0,process:-1,creativity:0,resilience:1}},
+      {q:"Saya fokus pada detail teknis agar hasil kerja maksimal.", a:{drive:0,people:0,process:2,creativity:0,resilience:0}},
+      {q:"Saya tetap tenang ketika menghadapi kegagalan dan segera mencari solusi.", a:{drive:1,people:0,process:0,creativity:0,resilience:2}},
+      {q:"Saya sering bereksperimen dengan cara baru melakukan sesuatu.", a:{drive:0,people:0,process:1,creativity:2,resilience:0}},
+      {q:"Saya merasa termotivasi bila mendapat umpan balik teratur.", a:{drive:1,people:1,process:0,creativity:0,resilience:0}},
+      {q:"Saya suka merencanakan langkah-langkah rinci sebelum memulai proyek.", a:{drive:-1,people:0,process:2,creativity:0,resilience:0}},
+      {q:"Bekerja dalam tim memberi saya energi dan ide baru.", a:{drive:0,people:2,process:0,creativity:1,resilience:0}},
+      {q:"Saya lebih suka menyelesaikan tugas secara mandiri daripada bergantung pada orang lain.", a:{drive:0,people:-1,process:1,creativity:0,resilience:0}},
+      {q:"Saya mengambil risiko terukur untuk mencapai hasil yang besar.", a:{drive:2,people:0,process:0,creativity:1,resilience:1}},
+      {q:"Saya cepat bosan dengan rutinitas dan mencari variasi.", a:{drive:0,people:0,process:-1,creativity:2,resilience:0}},
+      {q:"Saya merasa nyaman mengikuti peraturan yang jelas dalam pekerjaan.", a:{drive:-1,people:0,process:2,creativity:0,resilience:0}},
+      {q:"Saya suka membantu orang lain agar mereka berhasil.", a:{drive:0,people:2,process:0,creativity:0,resilience:0}}
+    ];
+
+    let answers = new Array(QUESTIONS.length).fill(null);
+    let cur = 0;
+
+    function renderQuestion(i){
+      const area = document.getElementById('quizArea'); area.innerHTML = '';
+      const q = QUESTIONS[i];
+      const div = document.createElement('div'); div.className='question';
+      const t = document.createElement('div'); t.textContent = (i+1)+'. '+q.q; div.appendChild(t);
+      const ansWrap = document.createElement('div'); ansWrap.className='answers';
+      for(let v=1;v<=5;v++){
+        const b = document.createElement('button'); b.className='ans'; b.textContent = ['Sangat Tidak Setuju','Tidak Setuju','Netral','Setuju','Sangat Setuju'][v-1];
+        if(answers[i]===v) b.classList.add('selected');
+        b.onclick = ()=>{ answers[i]=v; updateSelected(ansWrap,i); updateProgress(); }
+        ansWrap.appendChild(b);
+      }
+      div.appendChild(ansWrap); area.appendChild(div);
+    }
+
+    function updateSelected(container,index){ const buttons = container.querySelectorAll('.ans'); buttons.forEach((btn,idx)=>{ btn.classList.toggle('selected', answers[index]===idx+1); }); }
+    function updateProgress(){ const done = answers.filter(a=>a!==null).length; const pct = Math.round((done/QUESTIONS.length)*100); document.getElementById('progressBar').style.width = pct+'%'; }
+
+    function nextQuestion(){ if(answers[cur]===null){alert('Pilih jawaban dulu ya.'); return} if(cur < QUESTIONS.length-1){cur++; renderQuestion(cur)} else { computeResult(); }}
+
+    function startQuiz(){ cur = 0; answers.fill(null); renderQuestion(0); updateProgress(); document.getElementById('startBtn').textContent='Mulai Ulang'; window.scrollTo({top:200,behavior:'smooth'}); }
+
+    // --- Scoring & label mapping (more professional + radar chart) ---
+    function computeResult(){
+      const conv = v=> v===null?0:(v-3); // -2..+2
+      const totals = {drive:0,people:0,process:0,creativity:0,resilience:0};
+      for(let i=0;i<QUESTIONS.length;i++){ const v=conv(answers[i]); const map=QUESTIONS[i].a; for(const k in map){ totals[k] += v * (map[k]||0); } }
+      // normalize to 0..100 for radar
+      const maxPossible = QUESTIONS.length * 2 * 2; // approx
+      const rad = {};
+      Object.keys(totals).forEach(k=>{ rad[k] = Math.round(((totals[k] + maxPossible) / (maxPossible*2)) * 100); });
+
+      const label = deriveLabel(totals);
+      showResult(label,totals,rad);
+    }
+
+    function deriveLabel(t){
+      // richer heuristics
+      if(t.drive>10 && t.people<5 && t.creativity>6) return 'Architect — Innovator Independen';
+      if(t.drive>8 && t.people>8 && t.resilience>6) return 'Connector — Penggerak Sosial';
+      if(t.process>12 && t.people>6) return 'Supporter — Planner Sosial';
+      if(t.process>14 && t.creativity<4) return 'Analyst — Spesialis Teknis';
+      if(t.drive>16) return 'Driver — Pembuat Aksi';
+      return 'Explorer — Serba Bisa';
+    }
+
+    // Chart.js radar instance
+    let radarChart;
+    function showResult(label,totals,radar){
+      document.getElementById('resultType').textContent = label;
+      document.getElementById('resultScore').textContent = `Drive ${totals.drive} · People ${totals.people} · Process ${totals.process}`;
+      const body = document.getElementById('resultBody'); body.innerHTML='';
+      const p=document.createElement('p'); p.textContent='Ringkasan:'; p.style.fontWeight='700'; body.appendChild(p);
+      const desc=document.createElement('div'); desc.className='small'; desc.textContent = `${label}. Skor menunjukkan kecenderungan utama pada beberapa dimensi. Ini panduan praktis, bukan diagnosis.`; body.appendChild(desc);
+
+      const list = document.createElement('div'); list.style.marginTop='10px'; list.innerHTML = `
+        <div style=\"font-weight:700;margin-bottom:6px\">Rekomendasi langsung</div>
+        <ol style=\"margin:0 0 0 18px;color:var(--muted)\">
+          <li>Buat target mingguan dan ukur dengan habit tracker.</li>
+          <li>Gunakan 15 menit eksperimen untuk latih kreativitas.</li>
+          <li>Praktikkan feedback 3-2-1 dalam tim.</li>
+        </ol>
+      `; body.appendChild(list);
+
+      const careers = document.createElement('div'); careers.style.marginTop='12px'; careers.innerHTML = '<div style="font-weight:700">Cocok untuk:</div>';
+      const chips = document.createElement('div'); chips.style.display='flex';chips.style.gap='8px';chips.style.flexWrap='wrap'; chips.style.marginTop='8px'; const matches = suggestCareers(label);
+      matches.forEach(m=>{ const c=document.createElement('span'); c.className='feature'; c.textContent=m; chips.appendChild(c)}); careers.appendChild(chips); body.appendChild(careers);
+
+      // render radar chart in dashboard (also show dashboard)
+      openDashboard(); updateDashboardMetrics(radar,label);
+    }
+
+    function suggestCareers(label){
+      if(label.includes('Architect')) return ['Product Designer','R&D','Strategic Planner'];
+      if(label.includes('Connector')) return ['Sales','Community Manager','Event Organizer'];
+      if(label.includes('Supporter')) return ['Project Coordinator','HR Specialist','Customer Success'];
+      if(label.includes('Analyst')) return ['Data Analyst','Backend Engineer','QA'];
+      if(label.includes('Driver')) return ['Founder','Operations Manager','Startup PM'];
+      return ['Content Creator','Freelancer','Consultant'];
+    }
+
+    // --- Dashboard helpers ---
+    function openDashboard(){
+      document.getElementById('dashboard').style.display='block'; document.getElementById('dashboard').scrollIntoView({behavior:'smooth'});
+    }
+
+    function updateDashboardMetrics(radar,label){
+      document.getElementById('totalUsers').textContent = parseInt(document.getElementById('totalUsers').textContent || '0') + 1;
+      const ctx = document.getElementById('radarChart').getContext('2d');
+      const labels = Object.keys(radar);
+      const data = Object.values(radar);
+      if(radarChart) radarChart.destroy();
+      radarChart = new Chart(ctx, { type:'radar', data:{ labels:labels, datasets:[{ label: label, data:data, fill:true, tension:0.4 }]}, options:{ scales:{ r:{ beginAtZero:true, max:100 }} } });
+    }
+
+    function printReport(){ window.print(); }
+
+    // --- Download PNG card (improved) ---
+    function downloadCard(){ const type = document.getElementById('resultType').textContent || 'PowenInMe'; const score = document.getElementById('resultScore').textContent || '';
+      const w=1200,h=630; const c=document.createElement('canvas'); c.width=w; c.height=h; const ctx=c.getContext('2d');
+      const g=ctx.createLinearGradient(0,0,w,0); g.addColorStop(0,'#7c3aed'); g.addColorStop(1,'#06b6d4'); ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='rgba(255,255,255,0.12)'; ctx.fillRect(60,60,w-120,h-120);
+      ctx.fillStyle='white'; ctx.font='bold 48px Inter, Arial'; wrapText(ctx,type,140,160,900,52);
+      ctx.font='20px Inter, Arial'; ctx.fillStyle='rgba(255,255,255,0.95)'; wrapText(ctx,score,140,240,900,28);
+      ctx.font='18px Inter, Arial'; ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.fillText('PowenInMe • Discover Your Power',140,h-120);
+      c.toBlob(function(blob){ const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='poweninme-result.png'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); });
+      function wrapText(ctx,text,x,y,maxWidth,lineHeight){ const words=text.split(' '); let line=''; for(let n=0;n<words.length;n++){ const test=line+words[n]+' '; const metrics=ctx.measureText(test); if(metrics.width>maxWidth && n>0){ ctx.fillText(line,x,y); line=words[n]+' '; y+=lineHeight; } else { line=test; } } ctx.fillText(line,x,y); }
+    }
+
+    // --- Simple Firebase Auth + DB stub (replace with your config) ---
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_AUTH_DOMAIN",
+      databaseURL: "YOUR_DB_URL",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_BUCKET",
+      messagingSenderId: "SENDER_ID",
+      appId: "APP_ID"
+    };
+    let app, auth, db;
+    function initFirebase(){ try{ app = firebase.initializeApp(firebaseConfig); auth = firebase.auth(); db = firebase.database(); console.log('Firebase initialized (stub)'); }catch(e){ console.warn('Firebase init failed',e); }}
+
+    function toggleAuth(){ if(!app) initFirebase(); const email = prompt('Masukkan email (demo):'); if(!email) return; auth.signInAnonymously().then(()=>{ alert('Demo login sukses (anonymous)'); document.getElementById('authBtn').textContent='Logout'; }).catch(()=>{ alert('Login demo gagal — cek konfigurasi Firebase') }); }
+
+    // --- init ---
+    renderQuestion(0);
+  </script>
+</body>
+</html>
